@@ -1,14 +1,15 @@
-import { INTENSITY_CONFIG, INTENSITY_ORDER } from '../data/config'
-import type { Intensity } from '../types'
+import { WORKOUT_CONFIG, INTENSITY_ORDER } from '../data/config'
+import type { Intensity, TrainingGoal } from '../types'
 
 interface IntensityScreenProps {
+  goal: TrainingGoal
   selected: Intensity | null
   onChange: (intensity: Intensity) => void
   onGenerate: () => void
   onBack: () => void
 }
 
-export function IntensityScreen({ selected, onChange, onGenerate, onBack }: IntensityScreenProps) {
+export function IntensityScreen({ goal, selected, onChange, onGenerate, onBack }: IntensityScreenProps) {
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-6">
       <h1 className="text-xl font-semibold text-zinc-100">Intensity</h1>
@@ -16,7 +17,7 @@ export function IntensityScreen({ selected, onChange, onGenerate, onBack }: Inte
 
       <div className="mt-5 flex flex-col gap-2.5">
         {INTENSITY_ORDER.map((level) => {
-          const config = INTENSITY_CONFIG[level]
+          const config = WORKOUT_CONFIG[goal][level]
           const isActive = selected === level
           return (
             <button

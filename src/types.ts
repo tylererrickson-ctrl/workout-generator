@@ -42,6 +42,8 @@ export interface Exercise {
 
 export type Intensity = 'beginner' | 'moderate' | 'hard' | 'max'
 
+export type TrainingGoal = 'growth' | 'endurance'
+
 export interface IntensityConfig {
   label: string
   exerciseCount: number
@@ -64,6 +66,7 @@ export interface GeneratedWorkout {
   exercises: WorkoutExercise[]
   bodyParts: BodyPart[]
   equipment: Equipment[]
+  goal: TrainingGoal
   intensity: Intensity
   seed: number
   warning?: string
@@ -97,6 +100,7 @@ export interface SavedWorkout extends GeneratedWorkout {
 export interface Selections {
   bodyParts: BodyPart[]
   equipment: Equipment[]
+  goal: TrainingGoal | null
   intensity: Intensity | null
 }
 
@@ -112,6 +116,11 @@ export const BODY_PARTS: { value: BodyPart; label: string }[] = [
   { value: 'calves', label: 'Calves' },
   { value: 'core', label: 'Core' },
   { value: 'fullBody', label: 'Full Body' },
+]
+
+export const TRAINING_GOALS: { value: TrainingGoal; label: string }[] = [
+  { value: 'growth', label: 'Muscle Growth' },
+  { value: 'endurance', label: 'Muscle Endurance' },
 ]
 
 export const EQUIPMENT: { value: Equipment; label: string }[] = [

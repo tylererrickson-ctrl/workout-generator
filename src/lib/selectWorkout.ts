@@ -1,4 +1,4 @@
-import { INTENSITY_CONFIG } from '../data/config'
+import { WORKOUT_CONFIG } from '../data/config'
 import { createRng, seededShuffle } from './rng'
 import {
   EQUIPMENT,
@@ -7,6 +7,7 @@ import {
   type Exercise,
   type GeneratedWorkout,
   type Intensity,
+  type TrainingGoal,
   type WorkoutExercise,
 } from '../types'
 
@@ -33,11 +34,12 @@ export function getQualifyingExercises(
   exercises: Exercise[],
   bodyParts: BodyPart[],
   equipment: Equipment[],
+  goal: TrainingGoal,
   intensity: Intensity,
 ): Exercise[] {
   const targets = new Set(bodyParts)
   const available = new Set(equipment)
-  const maxDifficulty = INTENSITY_CONFIG[intensity].maxDifficulty
+  const maxDifficulty = WORKOUT_CONFIG[goal][intensity].maxDifficulty
   return exercises.filter(
     (ex) =>
       matchesEquipment(ex, available) &&
@@ -115,11 +117,12 @@ function missingEquipmentSuggestions(
   exercises: Exercise[],
   bodyParts: BodyPart[],
   equipment: Equipment[],
+  goal: TrainingGoal,
   intensity: Intensity,
 ): string | undefined {
   const targets = new Set(bodyParts)
   const available = new Set(equipment)
-  const maxDifficulty = INTENSITY_CONFIG[intensity].maxDifficulty
+  const maxDifficulty = WORKOUT_CONFIG[goal][intensity].maxDifficulty
 
   const unlockedBy = new Map<Equipment, number>()
   for (const ex of exercises) {
@@ -137,8 +140,8 @@ function missingEquipmentSuggestions(
   return `Add ${names.join(', ')} to unlock more exercises for this selection.`
 }
 
-function toWorkoutExercise(exercise: Exercise, intensity: Intensity): WorkoutExercise {
-  const config = INTENSITY_CONFIG[intensity]
+function toWorkoutExercise(exercise: Exercise, goal: TrainingGoal, intensity: Intensity): WorkoutExercise {
+  const config = WORKOUT_CONFIG[goal][intensity]
   return {
     exercise,
     sets: formatRange(config.sets),
@@ -156,15 +159,16 @@ export function selectWorkout(
   allExercises: Exercise[],
   bodyParts: BodyPart[],
   equipment: Equipment[],
+  goal: TrainingGoal,
   intensity: Intensity,
   seed: number,
   options: SelectWorkoutOptions = {},
 ): GeneratedWorkout {
-  const config = INTENSITY_CONFIG[intensity]
+  const config = WORKOUT_CONFIG[goal][intensity]
   const rng = createRng(seed)
 
   const excludeIds = new Set(options.excludeIds ?? [])
-  const candidates = getQualifyingExercises(allExercises, bodyParts, equipment, intensity).filter(
+  const candidates = getQualifyingExercises(allExercises, bodyParts, equipment, goal, intensity).filter(
     (ex) => !excludeIds.has(ex.id),
   )
 
@@ -173,7 +177,7 @@ export function selectWorkout(
   const ordered = orderByType(distributed)
   const final = deconflictAdjacentVariations(ordered)
 
-  const workoutExercises = final.map((ex) => toWorkoutExercise(ex, intensity))
+  const workoutExercises = final.map((ex) => toWorkoutExercise(ex, goal, intensity))
   if (config.finisher && workoutExercises.length > 0) {
     workoutExercises[workoutExercises.length - 1].finisher = config.finisher
   }
@@ -182,7 +186,7 @@ export function selectWorkout(
     final.length < config.exerciseCount
       ? (() => {
           const base = `Only found ${final.length} of ${config.exerciseCount} exercises for this selection.`
-          const suggestion = missingEquipmentSuggestions(allExercises, bodyParts, equipment, intensity)
+          const suggestion = missingEquipmentSuggestions(allExercises, bodyParts, equipment, goal, intensity)
           return suggestion ? `${base} ${suggestion}` : base
         })()
       : undefined
@@ -191,6 +195,7 @@ export function selectWorkout(
     exercises: workoutExercises,
     bodyParts,
     equipment,
+    goal,
     intensity,
     seed,
     warning,
@@ -215,6 +220,7 @@ export function swapExercise(
     allExercises,
     workout.bodyParts,
     workout.equipment,
+    workout.goal,
     workout.intensity,
   ).filter(
     (ex) => !excludeIds.includes(ex.id) && ex.primaryMuscles.some((m) => current.primaryMuscles.includes(m)),
@@ -226,7 +232,7 @@ export function swapExercise(
   const [replacement] = seededShuffle(candidates, rng)
 
   const nextExercises = [...workout.exercises]
-  nextExercises[slotIndex] = toWorkoutExercise(replacement, workout.intensity)
+  nextExercises[slotIndex] = toWorkoutExercise(replacement, workout.goal, workout.intensity)
   if (workout.exercises[slotIndex].finisher) {
     nextExercises[slotIndex].finisher = workout.exercises[slotIndex].finisher
   }
@@ -235,7 +241,7 @@ export function swapExercise(
 }
 
 export function estimatedDurationMinutes(workout: GeneratedWorkout): number {
-  const config = INTENSITY_CONFIG[workout.intensity]
+  const config = WORKOUT_CONFIG[workout.goal][workout.intensity]
   const avgSets = (config.sets[0] + config.sets[1]) / 2
   const avgRest = (config.restSeconds[0] + config.restSeconds[1]) / 2
   const perSetWorkSeconds = 40

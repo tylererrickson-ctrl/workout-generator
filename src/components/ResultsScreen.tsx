@@ -2,13 +2,21 @@ import { useState } from 'react'
 import { estimatedDurationMinutes } from '../lib/selectWorkout'
 import { addWorkoutLog } from '../lib/storage'
 import { emptySets, parseSetCount } from '../lib/workoutLog'
-import { BODY_PARTS, EQUIPMENT, type ExerciseLogEntry, type GeneratedWorkout, type LoggedSet } from '../types'
-import { INTENSITY_CONFIG } from '../data/config'
+import {
+  BODY_PARTS,
+  EQUIPMENT,
+  TRAINING_GOALS,
+  type ExerciseLogEntry,
+  type GeneratedWorkout,
+  type LoggedSet,
+} from '../types'
+import { WORKOUT_CONFIG } from '../data/config'
 import { ExerciseCard } from './ExerciseCard'
 import { WorkoutPlayer } from './WorkoutPlayer'
 
 const bodyPartLabel = Object.fromEntries(BODY_PARTS.map((b) => [b.value, b.label]))
 const equipmentLabel = Object.fromEntries(EQUIPMENT.map((e) => [e.value, e.label]))
+const goalLabel = Object.fromEntries(TRAINING_GOALS.map((g) => [g.value, g.label]))
 
 interface ResultsScreenProps {
   workout: GeneratedWorkout
@@ -43,7 +51,7 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
   }
 
   const handleSave = () => {
-    const defaultName = `${workout.bodyParts.map((b) => bodyPartLabel[b]).join(' + ')} · ${INTENSITY_CONFIG[workout.intensity].label}`
+    const defaultName = `${workout.bodyParts.map((b) => bodyPartLabel[b]).join(' + ')} · ${goalLabel[workout.goal]} · ${WORKOUT_CONFIG[workout.goal][workout.intensity].label}`
     onSave(defaultName)
     setSavedMessage('Saved!')
     setTimeout(() => setSavedMessage(null), 2000)
@@ -77,7 +85,8 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
         <div>
           <h1 className="text-xl font-semibold text-zinc-100">Your workout</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            {workout.bodyParts.map((b) => bodyPartLabel[b]).join(', ')} · {INTENSITY_CONFIG[workout.intensity].label}
+            {workout.bodyParts.map((b) => bodyPartLabel[b]).join(', ')} · {goalLabel[workout.goal]} ·{' '}
+            {WORKOUT_CONFIG[workout.goal][workout.intensity].label}
           </p>
         </div>
         <button type="button" onClick={onEdit} className="shrink-0 text-xs font-medium text-emerald-400">

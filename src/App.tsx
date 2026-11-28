@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BodyPartScreen } from './components/BodyPartScreen'
 import { EquipmentScreen } from './components/EquipmentScreen'
+import { GoalScreen } from './components/GoalScreen'
 import { IntensityScreen } from './components/IntensityScreen'
 import { ProgressScreen } from './components/ProgressScreen'
 import { ResultsScreen } from './components/ResultsScreen'
@@ -13,6 +14,7 @@ import type { GeneratedWorkout, Selections } from './types'
 const DEFAULT_SELECTIONS: Selections = {
   bodyParts: [],
   equipment: ['bodyweight'],
+  goal: null,
   intensity: null,
 }
 
@@ -41,15 +43,22 @@ export default function App() {
   }
 
   const regenerateFromSelections = (): GeneratedWorkout | null => {
-    if (!selections.intensity) return null
-    return selectWorkout(EXERCISES, selections.bodyParts, selections.equipment, selections.intensity, nextSeed())
+    if (!selections.intensity || !selections.goal) return null
+    return selectWorkout(
+      EXERCISES,
+      selections.bodyParts,
+      selections.equipment,
+      selections.goal,
+      selections.intensity,
+      nextSeed(),
+    )
   }
 
   const generateWorkout = () => {
     const generated = regenerateFromSelections()
     if (!generated) return
     setWorkout(generated)
-    goTo(3)
+    goTo(4)
   }
 
   const regenerate = () => {
@@ -88,14 +97,24 @@ export default function App() {
         )
       case 2:
         return (
-          <IntensityScreen
-            selected={selections.intensity}
-            onChange={(intensity) => updateSelections({ intensity })}
-            onGenerate={generateWorkout}
+          <GoalScreen
+            selected={selections.goal}
+            onChange={(goal) => updateSelections({ goal })}
+            onNext={() => goTo(3)}
             onBack={() => goTo(1)}
           />
         )
       case 3:
+        return selections.goal ? (
+          <IntensityScreen
+            goal={selections.goal}
+            selected={selections.intensity}
+            onChange={(intensity) => updateSelections({ intensity })}
+            onGenerate={generateWorkout}
+            onBack={() => goTo(2)}
+          />
+        ) : null
+      case 4:
         return workout ? (
           <ResultsScreen
             workout={workout}
