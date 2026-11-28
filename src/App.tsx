@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BodyPartScreen } from './components/BodyPartScreen'
 import { EquipmentScreen } from './components/EquipmentScreen'
 import { IntensityScreen } from './components/IntensityScreen'
+import { ProgressScreen } from './components/ProgressScreen'
 import { ResultsScreen } from './components/ResultsScreen'
 import { StepNav } from './components/StepNav'
 import { EXERCISES } from './data/exercises'
@@ -24,6 +25,7 @@ export default function App() {
   const [step, setStep] = useState(0)
   const [maxReached, setMaxReached] = useState(0)
   const [workout, setWorkout] = useState<GeneratedWorkout | null>(null)
+  const [view, setView] = useState<'generator' | 'progress'>('generator')
 
   const updateSelections = (patch: Partial<Selections>) => {
     setSelections((prev) => {
@@ -111,8 +113,14 @@ export default function App() {
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-md flex-col bg-zinc-950">
-      <StepNav current={step} maxReached={maxReached} onJump={goTo} />
-      {screen}
+      {view === 'progress' ? (
+        <ProgressScreen onBack={() => setView('generator')} />
+      ) : (
+        <>
+          <StepNav current={step} maxReached={maxReached} onJump={goTo} onViewProgress={() => setView('progress')} />
+          {screen}
+        </>
+      )}
     </div>
   )
 }

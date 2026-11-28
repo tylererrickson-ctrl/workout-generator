@@ -70,6 +70,25 @@ export interface GeneratedWorkout {
   createdAt: number
 }
 
+export interface LoggedSet {
+  weight: number | null
+  reps: number | null
+}
+
+export interface ExerciseLogEntry {
+  exerciseId: string
+  exerciseName: string
+  sets: LoggedSet[]
+}
+
+export interface WorkoutLog {
+  id: string
+  date: number
+  bodyParts: BodyPart[]
+  intensity: Intensity
+  exercises: ExerciseLogEntry[]
+}
+
 export interface SavedWorkout extends GeneratedWorkout {
   id: string
   name: string

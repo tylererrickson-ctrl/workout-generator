@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { estimatedDurationMinutes } from '../lib/selectWorkout'
-import { BODY_PARTS, EQUIPMENT, type GeneratedWorkout } from '../types'
+import { addWorkoutLog } from '../lib/storage'
+import { emptySets, parseSetCount } from '../lib/workoutLog'
+import { BODY_PARTS, EQUIPMENT, type ExerciseLogEntry, type GeneratedWorkout, type LoggedSet } from '../types'
 import { INTENSITY_CONFIG } from '../data/config'
 import { ExerciseCard } from './ExerciseCard'
 
@@ -17,6 +19,9 @@ interface ResultsScreenProps {
 
 export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }: ResultsScreenProps) {
   const [savedMessage, setSavedMessage] = useState<string | null>(null)
+  const [isLogging, setIsLogging] = useState(false)
+  const [logDraft, setLogDraft] = useState<Record<string, LoggedSet[]>>({})
+  const [logSavedMessage, setLogSavedMessage] = useState<string | null>(null)
   const duration = estimatedDurationMinutes(workout)
 
   const handleSave = () => {
@@ -24,6 +29,40 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
     onSave(defaultName)
     setSavedMessage('Saved!')
     setTimeout(() => setSavedMessage(null), 2000)
+  }
+
+  const startLogging = () => {
+    const draft: Record<string, LoggedSet[]> = {}
+    for (const we of workout.exercises) {
+      draft[we.exercise.id] = emptySets(parseSetCount(we.sets))
+    }
+    setLogDraft(draft)
+    setIsLogging(true)
+  }
+
+  const updateSet = (exerciseId: string, setIndex: number, field: 'weight' | 'reps', value: number | null) => {
+    setLogDraft((prev) => {
+      const sets = [...(prev[exerciseId] ?? [])]
+      sets[setIndex] = { ...sets[setIndex], [field]: value }
+      return { ...prev, [exerciseId]: sets }
+    })
+  }
+
+  const saveLog = () => {
+    const exercises: ExerciseLogEntry[] = workout.exercises.map((we) => ({
+      exerciseId: we.exercise.id,
+      exerciseName: we.exercise.name,
+      sets: logDraft[we.exercise.id] ?? [],
+    }))
+    addWorkoutLog({
+      date: Date.now(),
+      bodyParts: workout.bodyParts,
+      intensity: workout.intensity,
+      exercises,
+    })
+    setIsLogging(false)
+    setLogSavedMessage('Logged!')
+    setTimeout(() => setLogSavedMessage(null), 2000)
   }
 
   return (
@@ -61,7 +100,16 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
 
       <div className="mt-4 flex flex-col gap-3">
         {workout.exercises.map((we, i) => (
-          <ExerciseCard key={we.exercise.id} index={i} workoutExercise={we} onSwap={() => onSwap(we.exercise.id)} />
+          <ExerciseCard
+            key={we.exercise.id}
+            index={i}
+            workoutExercise={we}
+            onSwap={() => onSwap(we.exercise.id)}
+            loggedSets={isLogging ? (logDraft[we.exercise.id] ?? []) : undefined}
+            onSetChange={
+              isLogging ? (setIndex, field, value) => updateSet(we.exercise.id, setIndex, field, value) : undefined
+            }
+          />
         ))}
         {workout.exercises.length === 0 && (
           <p className="text-sm text-zinc-400">
@@ -71,21 +119,50 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
       </div>
 
       <div className="mt-6 flex flex-col gap-2.5 pb-2">
-        <button
-          type="button"
-          onClick={onRegenerate}
-          className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200"
-        >
-          Regenerate Workout
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={workout.exercises.length === 0}
-          className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
-        >
-          {savedMessage ?? 'Save Workout'}
-        </button>
+        {isLogging ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setIsLogging(false)}
+              className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={saveLog}
+              className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white"
+            >
+              {logSavedMessage ?? 'Save Log'}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={startLogging}
+              disabled={workout.exercises.length === 0}
+              className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:text-zinc-600"
+            >
+              {logSavedMessage ?? 'Log Workout'}
+            </button>
+            <button
+              type="button"
+              onClick={onRegenerate}
+              className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200"
+            >
+              Regenerate Workout
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={workout.exercises.length === 0}
+              className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
+            >
+              {savedMessage ?? 'Save Workout'}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

@@ -1,7 +1,8 @@
-import type { GeneratedWorkout, SavedWorkout, Selections } from '../types'
+import type { GeneratedWorkout, SavedWorkout, Selections, WorkoutLog } from '../types'
 
 const SELECTIONS_KEY = 'workout-generator:last-selections'
 const SAVED_WORKOUTS_KEY = 'workout-generator:saved-workouts'
+const WORKOUT_LOGS_KEY = 'workout-generator:workout-logs'
 
 function readJSON<T>(key: string): T | null {
   try {
@@ -49,4 +50,15 @@ export function deleteSavedWorkout(id: string): void {
     SAVED_WORKOUTS_KEY,
     existing.filter((w) => w.id !== id),
   )
+}
+
+export function loadWorkoutLogs(): WorkoutLog[] {
+  return readJSON<WorkoutLog[]>(WORKOUT_LOGS_KEY) ?? []
+}
+
+export function addWorkoutLog(log: Omit<WorkoutLog, 'id'>): WorkoutLog {
+  const saved: WorkoutLog = { ...log, id: `${log.date}-${Math.round(Math.random() * 1e6)}` }
+  const existing = loadWorkoutLogs()
+  writeJSON(WORKOUT_LOGS_KEY, [saved, ...existing])
+  return saved
 }
