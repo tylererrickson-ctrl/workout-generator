@@ -1,9 +1,29 @@
 import { BODY_PARTS, type BodyPart } from '../types'
 
-/** Common training pairings offered as one-tap shortcuts that select both body parts at once. */
-const BODY_PART_COMBOS: { label: string; parts: BodyPart[] }[] = [
-  { label: 'Glutes + Hamstrings', parts: ['glutes', 'hamstrings'] },
-]
+type DisplayItem = { key: string; label: string; parts: BodyPart[] }
+
+/**
+ * Glutes and hamstrings are the posterior-chain pair most often trained together
+ * (hip hinge movements hit both), so they're offered as a single combined selection
+ * instead of two separate chips.
+ */
+const COMBINED_PARTS: BodyPart[] = ['glutes', 'hamstrings']
+
+const DISPLAY_ITEMS: DisplayItem[] = (() => {
+  const items: DisplayItem[] = []
+  let comboInserted = false
+  for (const { value, label } of BODY_PARTS) {
+    if (COMBINED_PARTS.includes(value)) {
+      if (!comboInserted) {
+        items.push({ key: 'glutes-hamstrings', label: 'Glutes + Hamstrings', parts: COMBINED_PARTS })
+        comboInserted = true
+      }
+      continue
+    }
+    items.push({ key: value, label, parts: [value] })
+  }
+  return items
+})()
 
 interface BodyPartScreenProps {
   selected: BodyPart[]
@@ -12,11 +32,7 @@ interface BodyPartScreenProps {
 }
 
 export function BodyPartScreen({ selected, onChange, onNext }: BodyPartScreenProps) {
-  const toggle = (part: BodyPart) => {
-    onChange(selected.includes(part) ? selected.filter((p) => p !== part) : [...selected, part])
-  }
-
-  const toggleCombo = (parts: BodyPart[]) => {
+  const toggle = (parts: BodyPart[]) => {
     const isActive = parts.every((p) => selected.includes(p))
     if (isActive) {
       onChange(selected.filter((p) => !parts.includes(p)))
@@ -31,41 +47,19 @@ export function BodyPartScreen({ selected, onChange, onNext }: BodyPartScreenPro
       <p className="mt-1 text-sm text-zinc-400">Pick one or more. You can change this later.</p>
 
       <div className="mt-5 flex flex-wrap gap-2">
-        {BODY_PARTS.map(({ value, label }) => {
-          const isActive = selected.includes(value)
+        {DISPLAY_ITEMS.map(({ key, label, parts }) => {
+          const isActive = parts.every((p) => selected.includes(p))
           return (
             <button
-              key={value}
+              key={key}
               type="button"
-              onClick={() => toggle(value)}
+              onClick={() => toggle(parts)}
               aria-pressed={isActive}
               className={[
                 'rounded-full border px-4 py-2.5 text-sm font-medium transition-colors',
                 isActive
                   ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                   : 'border-zinc-700 bg-zinc-900 text-zinc-300',
-              ].join(' ')}
-            >
-              {label}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {BODY_PART_COMBOS.map(({ label, parts }) => {
-          const isActive = parts.every((p) => selected.includes(p))
-          return (
-            <button
-              key={label}
-              type="button"
-              onClick={() => toggleCombo(parts)}
-              aria-pressed={isActive}
-              className={[
-                'rounded-full border border-dashed px-4 py-2.5 text-sm font-medium transition-colors',
-                isActive
-                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                  : 'border-zinc-600 bg-zinc-900 text-zinc-400',
               ].join(' ')}
             >
               {label}
