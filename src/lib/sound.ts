@@ -1,7 +1,8 @@
 /**
  * Short beep cues generated with the Web Audio API (no audio files to ship).
  * Playback always goes through the browser's active audio output, so it
- * reaches headphones/Bluetooth the same way any other page audio would.
+ * reaches headphones/Bluetooth the same way any other page audio would, and
+ * layers on top of music already playing in another tab or app.
  *
  * `unlockAudio` must be called from a real user gesture (a tap/click) before
  * the first cue, since mobile browsers block audio until one fires.
@@ -20,8 +21,33 @@ function getContext(): AudioContext | null {
   return ctx
 }
 
+// A 50ms silent WAV, looped at near-zero volume. iOS Safari otherwise tends to treat a page's
+// first audio playback as "solo" and pauses whatever music app is already playing in the
+// background; looping a real (if silent) <audio> element keeps the page's audio session in
+// "ambient" mode instead, so background music keeps playing under our beeps.
+const SILENT_LOOP_SRC =
+  'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'
+
+let ambientAudioEl: HTMLAudioElement | null = null
+
+function ensureAmbientAudioSession() {
+  if (ambientAudioEl || typeof Audio === 'undefined') return
+  try {
+    const el = new Audio(SILENT_LOOP_SRC)
+    el.loop = true
+    el.volume = 0.01
+    ambientAudioEl = el
+    void el.play().catch(() => {
+      // Autoplay can still be blocked in edge cases; the beeps themselves still work either way.
+    })
+  } catch {
+    // Best-effort only — never let this break the real cues.
+  }
+}
+
 export function unlockAudio(): void {
   getContext()
+  ensureAmbientAudioSession()
 }
 
 function tone(frequency: number, startOffset: number, duration: number, volume = 0.22) {
