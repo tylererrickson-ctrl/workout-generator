@@ -1,14 +1,26 @@
 import { useState } from 'react'
 import { EXERCISES } from '../data/exercises'
-import { effectiveGenderTag } from '../lib/exerciseGenderTags'
+import { effectiveGenderTag, tagKey } from '../lib/exerciseGenderTags'
 import { loadExerciseGenderTags, saveExerciseGenderTag } from '../lib/storage'
-import { BODY_PARTS, type Gender } from '../types'
+import { BODY_PARTS, type Exercise, type Gender } from '../types'
 
 const TAG_OPTIONS: { value: Gender | null; label: string }[] = [
   { value: null, label: 'No pref' },
   { value: 'male', label: 'Men' },
   { value: 'female', label: 'Women' },
 ]
+
+// Several ids share a name across body-part categories (e.g. "Kettlebell Swing" under
+// both Back and Full Body) since they're the same movement offered for different
+// targets. Show one row per name so a single tap tags every one of them at once.
+const UNIQUE_BY_NAME = (() => {
+  const seen = new Set<string>()
+  return EXERCISES.filter((ex) => {
+    if (seen.has(ex.name)) return false
+    seen.add(ex.name)
+    return true
+  })
+})()
 
 interface ExerciseTagsScreenProps {
   onBack: () => void
@@ -17,14 +29,15 @@ interface ExerciseTagsScreenProps {
 export function ExerciseTagsScreen({ onBack }: ExerciseTagsScreenProps) {
   const [tags, setTags] = useState(() => loadExerciseGenderTags())
 
-  const setTag = (exerciseId: string, value: Gender | null) => {
-    saveExerciseGenderTag(exerciseId, value)
-    setTags((prev) => ({ ...prev, [exerciseId]: value }))
+  const setTag = (exercise: Exercise, value: Gender | null) => {
+    const key = tagKey(exercise)
+    saveExerciseGenderTag(key, value)
+    setTags((prev) => ({ ...prev, [key]: value }))
   }
 
   const groups = BODY_PARTS.map(({ value, label }) => ({
     label,
-    exercises: EXERCISES.filter((ex) => ex.primaryMuscles[0] === value),
+    exercises: UNIQUE_BY_NAME.filter((ex) => ex.primaryMuscles[0] === value),
   })).filter((g) => g.exercises.length > 0)
 
   return (
@@ -59,7 +72,7 @@ export function ExerciseTagsScreen({ onBack }: ExerciseTagsScreenProps) {
                           <button
                             key={option.label}
                             type="button"
-                            onClick={() => setTag(exercise.id, option.value)}
+                            onClick={() => setTag(exercise, option.value)}
                             aria-pressed={isActive}
                             className={[
                               'rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors',

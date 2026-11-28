@@ -64,12 +64,15 @@ export function addWorkoutLog(log: Omit<WorkoutLog, 'id'>): WorkoutLog {
   return saved
 }
 
-/** User-set per-exercise gender tag, keyed by exercise id. Overrides the exercise's shipped default. */
+/**
+ * User-set per-exercise gender tag, keyed by exercise name (see exerciseGenderTags.ts for why
+ * it's name and not id). Overrides the exercise's shipped default.
+ */
 export function loadExerciseGenderTags(): Record<string, Gender | null> {
   return readJSON<Record<string, Gender | null>>(EXERCISE_GENDER_TAGS_KEY) ?? {}
 }
 
-export function saveExerciseGenderTag(exerciseId: string, value: Gender | null): void {
+export function saveExerciseGenderTag(exerciseName: string, value: Gender | null): void {
   const existing = loadExerciseGenderTags()
-  writeJSON(EXERCISE_GENDER_TAGS_KEY, { ...existing, [exerciseId]: value })
+  writeJSON(EXERCISE_GENDER_TAGS_KEY, { ...existing, [exerciseName]: value })
 }
