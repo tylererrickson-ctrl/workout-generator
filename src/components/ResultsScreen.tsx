@@ -5,6 +5,7 @@ import { emptySets, parseSetCount } from '../lib/workoutLog'
 import { BODY_PARTS, EQUIPMENT, type ExerciseLogEntry, type GeneratedWorkout, type LoggedSet } from '../types'
 import { INTENSITY_CONFIG } from '../data/config'
 import { ExerciseCard } from './ExerciseCard'
+import { WorkoutPlayer } from './WorkoutPlayer'
 
 const bodyPartLabel = Object.fromEntries(BODY_PARTS.map((b) => [b.value, b.label]))
 const equipmentLabel = Object.fromEntries(EQUIPMENT.map((e) => [e.value, e.label]))
@@ -22,7 +23,24 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
   const [isLogging, setIsLogging] = useState(false)
   const [logDraft, setLogDraft] = useState<Record<string, LoggedSet[]>>({})
   const [logSavedMessage, setLogSavedMessage] = useState<string | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
   const duration = estimatedDurationMinutes(workout)
+
+  const saveLogEntries = (sets: Record<string, LoggedSet[]>) => {
+    const exercises: ExerciseLogEntry[] = workout.exercises.map((we) => ({
+      exerciseId: we.exercise.id,
+      exerciseName: we.exercise.name,
+      sets: sets[we.exercise.id] ?? [],
+    }))
+    addWorkoutLog({ date: Date.now(), bodyParts: workout.bodyParts, intensity: workout.intensity, exercises })
+    setLogSavedMessage('Logged!')
+    setTimeout(() => setLogSavedMessage(null), 2000)
+  }
+
+  const finishGuidedWorkout = (log: Record<string, LoggedSet[]>) => {
+    setIsPlaying(false)
+    saveLogEntries(log)
+  }
 
   const handleSave = () => {
     const defaultName = `${workout.bodyParts.map((b) => bodyPartLabel[b]).join(' + ')} · ${INTENSITY_CONFIG[workout.intensity].label}`
@@ -49,20 +67,8 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
   }
 
   const saveLog = () => {
-    const exercises: ExerciseLogEntry[] = workout.exercises.map((we) => ({
-      exerciseId: we.exercise.id,
-      exerciseName: we.exercise.name,
-      sets: logDraft[we.exercise.id] ?? [],
-    }))
-    addWorkoutLog({
-      date: Date.now(),
-      bodyParts: workout.bodyParts,
-      intensity: workout.intensity,
-      exercises,
-    })
     setIsLogging(false)
-    setLogSavedMessage('Logged!')
-    setTimeout(() => setLogSavedMessage(null), 2000)
+    saveLogEntries(logDraft)
   }
 
   return (
@@ -140,6 +146,14 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
           <>
             <button
               type="button"
+              onClick={() => setIsPlaying(true)}
+              disabled={workout.exercises.length === 0}
+              className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
+            >
+              Start Workout
+            </button>
+            <button
+              type="button"
               onClick={startLogging}
               disabled={workout.exercises.length === 0}
               className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:text-zinc-600"
@@ -157,13 +171,17 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
               type="button"
               onClick={handleSave}
               disabled={workout.exercises.length === 0}
-              className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
+              className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:text-zinc-600"
             >
               {savedMessage ?? 'Save Workout'}
             </button>
           </>
         )}
       </div>
+
+      {isPlaying && (
+        <WorkoutPlayer workout={workout} onClose={() => setIsPlaying(false)} onFinish={finishGuidedWorkout} />
+      )}
     </div>
   )
 }

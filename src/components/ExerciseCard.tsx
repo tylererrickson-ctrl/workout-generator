@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import { ExerciseDiagram } from './ExerciseDiagram'
 import { EXERCISE_VISUALS } from '../data/exerciseVisuals'
+import { parseInputValue } from '../lib/workoutLog'
 import { BODY_PARTS, EQUIPMENT, type LoggedSet, type WorkoutExercise } from '../types'
 
 const bodyPartLabel = Object.fromEntries(BODY_PARTS.map((b) => [b.value, b.label]))
 const equipmentLabel = Object.fromEntries(EQUIPMENT.map((e) => [e.value, e.label]))
-
-function parseInputValue(raw: string): number | null {
-  return raw === '' ? null : Number(raw)
-}
 
 interface ExerciseCardProps {
   index: number

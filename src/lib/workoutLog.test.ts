@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptySets, hasLoggedData, parseSetCount, topWeight } from './workoutLog'
+import { emptySets, hasLoggedData, parseInputValue, parseRestSeconds, parseSetCount, topWeight } from './workoutLog'
 
 describe('parseSetCount', () => {
   it('parses a range to its upper bound', () => {
@@ -8,6 +8,20 @@ describe('parseSetCount', () => {
 
   it('parses a fixed value', () => {
     expect(parseSetCount('3')).toBe(3)
+  })
+})
+
+describe('parseRestSeconds', () => {
+  it('averages a range', () => {
+    expect(parseRestSeconds('45-60s')).toBe(53)
+  })
+
+  it('parses a fixed value', () => {
+    expect(parseRestSeconds('30s')).toBe(30)
+  })
+
+  it('falls back to 30s when nothing parses', () => {
+    expect(parseRestSeconds('')).toBe(30)
   })
 })
 
@@ -26,6 +40,16 @@ describe('hasLoggedData', () => {
 
   it('is true when at least one row has a value', () => {
     expect(hasLoggedData([{ weight: 135, reps: null }, { weight: null, reps: null }])).toBe(true)
+  })
+})
+
+describe('parseInputValue', () => {
+  it('parses a numeric string', () => {
+    expect(parseInputValue('135')).toBe(135)
+  })
+
+  it('treats a blank string as not entered', () => {
+    expect(parseInputValue('')).toBeNull()
   })
 })
 
