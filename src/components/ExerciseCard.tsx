@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ExerciseDiagram } from './ExerciseDiagram'
 import { EXERCISE_VISUALS } from '../data/exerciseVisuals'
-import { parseInputValue } from '../lib/workoutLog'
+import { formatLoggedSet, parseInputValue, type PreviousPerformance } from '../lib/workoutLog'
 import { BODY_PARTS, EQUIPMENT, type LoggedSet, type WorkoutExercise } from '../types'
 
 const bodyPartLabel = Object.fromEntries(BODY_PARTS.map((b) => [b.value, b.label]))
@@ -13,9 +13,17 @@ interface ExerciseCardProps {
   onSwap: () => void
   loggedSets?: LoggedSet[]
   onSetChange?: (setIndex: number, field: 'weight' | 'reps', value: number | null) => void
+  previousPerformance?: PreviousPerformance | null
 }
 
-export function ExerciseCard({ index, workoutExercise, onSwap, loggedSets, onSetChange }: ExerciseCardProps) {
+export function ExerciseCard({
+  index,
+  workoutExercise,
+  onSwap,
+  loggedSets,
+  onSetChange,
+  previousPerformance,
+}: ExerciseCardProps) {
   const [expanded, setExpanded] = useState(false)
   const { exercise, sets, reps, restSeconds, finisher } = workoutExercise
   const pattern = EXERCISE_VISUALS[exercise.id]
@@ -72,28 +80,32 @@ export function ExerciseCard({ index, workoutExercise, onSwap, loggedSets, onSet
       {loggedSets && onSetChange && (
         <div className="mt-3 flex flex-col gap-1.5 border-t border-zinc-800 pt-3">
           <div className="text-xs font-medium text-zinc-500">Log your sets</div>
-          {loggedSets.map((set, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <span className="w-10 shrink-0 text-xs text-zinc-500">Set {i + 1}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                placeholder="lbs"
-                value={set.weight ?? ''}
-                onChange={(e) => onSetChange(i, 'weight', parseInputValue(e.target.value))}
-                className="w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
-              />
-              <span className="text-xs text-zinc-600">×</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                placeholder="reps"
-                value={set.reps ?? ''}
-                onChange={(e) => onSetChange(i, 'reps', parseInputValue(e.target.value))}
-                className="w-16 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
-              />
-            </div>
-          ))}
+          {loggedSets.map((set, i) => {
+            const previousSet = formatLoggedSet(previousPerformance?.sets[i])
+            return (
+              <div key={i} className="flex items-center gap-2">
+                <span className="w-10 shrink-0 text-xs text-zinc-500">Set {i + 1}</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="lbs"
+                  value={set.weight ?? ''}
+                  onChange={(e) => onSetChange(i, 'weight', parseInputValue(e.target.value))}
+                  className="w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+                />
+                <span className="text-xs text-zinc-600">×</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="reps"
+                  value={set.reps ?? ''}
+                  onChange={(e) => onSetChange(i, 'reps', parseInputValue(e.target.value))}
+                  className="w-16 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100"
+                />
+                {previousSet && <span className="text-xs text-zinc-600">last {previousSet}</span>}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>

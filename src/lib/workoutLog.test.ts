@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { emptySets, hasLoggedData, parseInputValue, parseRestSeconds, parseSetCount, topWeight } from './workoutLog'
+import {
+  emptySets,
+  findPreviousPerformance,
+  formatLoggedSet,
+  hasLoggedData,
+  parseInputValue,
+  parseRestSeconds,
+  parseSetCount,
+  topWeight,
+} from './workoutLog'
+import type { WorkoutLog } from '../types'
 
 describe('parseSetCount', () => {
   it('parses a range to its upper bound', () => {
@@ -60,5 +70,57 @@ describe('topWeight', () => {
 
   it('returns 0 when nothing is logged', () => {
     expect(topWeight(emptySets(3))).toBe(0)
+  })
+})
+
+describe('findPreviousPerformance', () => {
+  const makeLog = (date: number, exerciseId: string, sets: { weight: number | null; reps: number | null }[]): WorkoutLog => ({
+    id: `${date}`,
+    date,
+    bodyParts: ['chest'],
+    intensity: 'hard',
+    exercises: [{ exerciseId, exerciseName: 'Bench Press', sets }],
+  })
+
+  it('returns null when the exercise was never logged', () => {
+    expect(findPreviousPerformance([], 'bench-press')).toBeNull()
+  })
+
+  it('returns the most recent logged sets for the exercise, ignoring other exercises', () => {
+    const logs: WorkoutLog[] = [
+      makeLog(1000, 'bench-press', [{ weight: 95, reps: 10 }]),
+      makeLog(2000, 'squat', [{ weight: 185, reps: 8 }]),
+      makeLog(3000, 'bench-press', [{ weight: 115, reps: 8 }]),
+    ]
+    const result = findPreviousPerformance(logs, 'bench-press')
+    expect(result?.date).toBe(3000)
+    expect(result?.sets).toEqual([{ weight: 115, reps: 8 }])
+  })
+
+  it('skips logs where the exercise was present but nothing was entered', () => {
+    const logs: WorkoutLog[] = [
+      makeLog(1000, 'bench-press', [{ weight: 95, reps: 10 }]),
+      makeLog(2000, 'bench-press', emptySets(1)),
+    ]
+    const result = findPreviousPerformance(logs, 'bench-press')
+    expect(result?.date).toBe(1000)
+  })
+})
+
+describe('formatLoggedSet', () => {
+  it('formats a fully logged set', () => {
+    expect(formatLoggedSet({ weight: 135, reps: 8 })).toBe('135×8')
+  })
+
+  it('formats a partially logged set', () => {
+    expect(formatLoggedSet({ weight: 45, reps: null })).toBe('45×-')
+  })
+
+  it('returns null for a blank set', () => {
+    expect(formatLoggedSet({ weight: null, reps: null })).toBeNull()
+  })
+
+  it('returns null for undefined', () => {
+    expect(formatLoggedSet(undefined)).toBeNull()
   })
 })

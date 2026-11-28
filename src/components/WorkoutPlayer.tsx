@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { EXERCISE_VISUALS } from '../data/exerciseVisuals'
-import { emptySets, parseInputValue, parseRestSeconds, parseSetCount } from '../lib/workoutLog'
+import {
+  emptySets,
+  formatLoggedSet,
+  parseInputValue,
+  parseRestSeconds,
+  parseSetCount,
+  type PreviousPerformance,
+} from '../lib/workoutLog'
 import { playRestEnd, playRestStart, playSetStart, playWorkoutComplete, unlockAudio } from '../lib/sound'
 import type { GeneratedWorkout, LoggedSet } from '../types'
 import { ExerciseDiagram } from './ExerciseDiagram'
@@ -32,11 +39,12 @@ type Phase = 'work' | 'rest' | 'done'
 
 interface WorkoutPlayerProps {
   workout: GeneratedWorkout
+  previousByExercise: Record<string, PreviousPerformance | null>
   onClose: () => void
   onFinish: (log: Record<string, LoggedSet[]>) => void
 }
 
-export function WorkoutPlayer({ workout, onClose, onFinish }: WorkoutPlayerProps) {
+export function WorkoutPlayer({ workout, previousByExercise, onClose, onFinish }: WorkoutPlayerProps) {
   const steps = useRef(buildSteps(workout)).current
   const [stepIdx, setStepIdx] = useState(0)
   const [phase, setPhase] = useState<Phase>('work')
@@ -155,10 +163,14 @@ export function WorkoutPlayer({ workout, onClose, onFinish }: WorkoutPlayerProps
     restDurationMsRef.current > 0 ? Math.max(0, 100 - (restRemaining / restDurationMsRef.current) * 100) : 100
   const pattern = EXERCISE_VISUALS[currentExercise.exercise.id]
   const completedSet = logDraft[currentExercise.exercise.id]?.[currentStep.setIndex] ?? { weight: null, reps: null }
+  const previousSetLabel = formatLoggedSet(previousByExercise[currentExercise.exercise.id]?.sets[currentStep.setIndex])
 
   const logInputRow = (
     <div className="flex items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3">
-      <span className="shrink-0 text-xs text-zinc-500">Log set {currentStep.setIndex + 1}</span>
+      <span className="shrink-0 text-xs text-zinc-500">
+        Log set {currentStep.setIndex + 1}
+        {previousSetLabel && <span className="text-zinc-600"> (last {previousSetLabel})</span>}
+      </span>
       <input
         type="number"
         inputMode="decimal"
@@ -228,6 +240,7 @@ export function WorkoutPlayer({ workout, onClose, onFinish }: WorkoutPlayerProps
               <div className="text-sm text-zinc-400">
                 Set {currentStep.setIndex + 1} of {totalSetsForExercise} · {currentExercise.reps} reps
               </div>
+              {previousSetLabel && <div className="mt-0.5 text-xs text-zinc-500">Last time: {previousSetLabel}</div>}
             </div>
 
             <div className="mt-8 flex flex-1 flex-col items-center justify-center">

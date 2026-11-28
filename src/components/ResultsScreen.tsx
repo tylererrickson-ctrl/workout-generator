@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { estimatedDurationMinutes } from '../lib/selectWorkout'
-import { addWorkoutLog } from '../lib/storage'
-import { emptySets, parseSetCount } from '../lib/workoutLog'
+import { addWorkoutLog, loadWorkoutLogs } from '../lib/storage'
+import { emptySets, findPreviousPerformance, parseSetCount, type PreviousPerformance } from '../lib/workoutLog'
 import {
   BODY_PARTS,
   EQUIPMENT,
@@ -32,7 +32,16 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
   const [logDraft, setLogDraft] = useState<Record<string, LoggedSet[]>>({})
   const [logSavedMessage, setLogSavedMessage] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [priorLogs] = useState(() => loadWorkoutLogs())
   const duration = estimatedDurationMinutes(workout)
+
+  const previousByExercise = useMemo(() => {
+    const map: Record<string, PreviousPerformance | null> = {}
+    for (const we of workout.exercises) {
+      map[we.exercise.id] = findPreviousPerformance(priorLogs, we.exercise.id)
+    }
+    return map
+  }, [workout, priorLogs])
 
   const saveLogEntries = (sets: Record<string, LoggedSet[]>) => {
     const exercises: ExerciseLogEntry[] = workout.exercises.map((we) => ({
@@ -124,6 +133,7 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
             onSetChange={
               isLogging ? (setIndex, field, value) => updateSet(we.exercise.id, setIndex, field, value) : undefined
             }
+            previousPerformance={previousByExercise[we.exercise.id]}
           />
         ))}
         {workout.exercises.length === 0 && (
@@ -189,7 +199,12 @@ export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }:
       </div>
 
       {isPlaying && (
-        <WorkoutPlayer workout={workout} onClose={() => setIsPlaying(false)} onFinish={finishGuidedWorkout} />
+        <WorkoutPlayer
+          workout={workout}
+          previousByExercise={previousByExercise}
+          onClose={() => setIsPlaying(false)}
+          onFinish={finishGuidedWorkout}
+        />
       )}
     </div>
   )
