@@ -1,5 +1,10 @@
 import { BODY_PARTS, type BodyPart } from '../types'
 
+/** Common training pairings offered as one-tap shortcuts that select both body parts at once. */
+const BODY_PART_COMBOS: { label: string; parts: BodyPart[] }[] = [
+  { label: 'Glutes + Hamstrings', parts: ['glutes', 'hamstrings'] },
+]
+
 interface BodyPartScreenProps {
   selected: BodyPart[]
   onChange: (selected: BodyPart[]) => void
@@ -9,6 +14,15 @@ interface BodyPartScreenProps {
 export function BodyPartScreen({ selected, onChange, onNext }: BodyPartScreenProps) {
   const toggle = (part: BodyPart) => {
     onChange(selected.includes(part) ? selected.filter((p) => p !== part) : [...selected, part])
+  }
+
+  const toggleCombo = (parts: BodyPart[]) => {
+    const isActive = parts.every((p) => selected.includes(p))
+    if (isActive) {
+      onChange(selected.filter((p) => !parts.includes(p)))
+    } else {
+      onChange([...selected.filter((p) => !parts.includes(p)), ...parts])
+    }
   }
 
   return (
@@ -30,6 +44,28 @@ export function BodyPartScreen({ selected, onChange, onNext }: BodyPartScreenPro
                 isActive
                   ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
                   : 'border-zinc-700 bg-zinc-900 text-zinc-300',
+              ].join(' ')}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {BODY_PART_COMBOS.map(({ label, parts }) => {
+          const isActive = parts.every((p) => selected.includes(p))
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => toggleCombo(parts)}
+              aria-pressed={isActive}
+              className={[
+                'rounded-full border border-dashed px-4 py-2.5 text-sm font-medium transition-colors',
+                isActive
+                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
+                  : 'border-zinc-600 bg-zinc-900 text-zinc-400',
               ].join(' ')}
             >
               {label}
