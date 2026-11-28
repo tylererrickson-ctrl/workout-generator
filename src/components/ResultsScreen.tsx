@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { estimatedDurationMinutes } from '../lib/selectWorkout'
+import { BODY_PARTS, EQUIPMENT, type GeneratedWorkout } from '../types'
+import { INTENSITY_CONFIG } from '../data/config'
+import { ExerciseCard } from './ExerciseCard'
+
+const bodyPartLabel = Object.fromEntries(BODY_PARTS.map((b) => [b.value, b.label]))
+const equipmentLabel = Object.fromEntries(EQUIPMENT.map((e) => [e.value, e.label]))
+
+interface ResultsScreenProps {
+  workout: GeneratedWorkout
+  onRegenerate: () => void
+  onSwap: (exerciseId: string) => void
+  onSave: (name: string) => void
+  onEdit: () => void
+}
+
+export function ResultsScreen({ workout, onRegenerate, onSwap, onSave, onEdit }: ResultsScreenProps) {
+  const [savedMessage, setSavedMessage] = useState<string | null>(null)
+  const duration = estimatedDurationMinutes(workout)
+
+  const handleSave = () => {
+    const defaultName = `${workout.bodyParts.map((b) => bodyPartLabel[b]).join(' + ')} · ${INTENSITY_CONFIG[workout.intensity].label}`
+    onSave(defaultName)
+    setSavedMessage('Saved!')
+    setTimeout(() => setSavedMessage(null), 2000)
+  }
+
+  return (
+    <div className="flex flex-1 flex-col px-4 pb-4 pt-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-zinc-100">Your workout</h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            {workout.bodyParts.map((b) => bodyPartLabel[b]).join(', ')} · {INTENSITY_CONFIG[workout.intensity].label}
+          </p>
+        </div>
+        <button type="button" onClick={onEdit} className="shrink-0 text-xs font-medium text-emerald-400">
+          Edit
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-3 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm">
+        <div>
+          <span className="text-zinc-500">Duration </span>
+          <span className="font-semibold text-zinc-100">~{duration} min</span>
+        </div>
+        <div>
+          <span className="text-zinc-500">Equipment </span>
+          <span className="font-semibold text-zinc-100">
+            {workout.equipment.map((e) => equipmentLabel[e]).join(', ')}
+          </span>
+        </div>
+      </div>
+
+      {workout.warning && (
+        <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+          {workout.warning}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-col gap-3">
+        {workout.exercises.map((we, i) => (
+          <ExerciseCard key={we.exercise.id} index={i} workoutExercise={we} onSwap={() => onSwap(we.exercise.id)} />
+        ))}
+        {workout.exercises.length === 0 && (
+          <p className="text-sm text-zinc-400">
+            No exercises matched these filters. Go back and select more equipment or body parts.
+          </p>
+        )}
+      </div>
+
+      <div className="mt-6 flex flex-col gap-2.5 pb-2">
+        <button
+          type="button"
+          onClick={onRegenerate}
+          className="w-full rounded-xl border border-zinc-700 py-3.5 text-base font-semibold text-zinc-200"
+        >
+          Regenerate Workout
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={workout.exercises.length === 0}
+          className="w-full rounded-xl bg-emerald-500 py-3.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
+        >
+          {savedMessage ?? 'Save Workout'}
+        </button>
+      </div>
+    </div>
+  )
+}

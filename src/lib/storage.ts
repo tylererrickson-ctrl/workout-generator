@@ -1,0 +1,52 @@
+import type { GeneratedWorkout, SavedWorkout, Selections } from '../types'
+
+const SELECTIONS_KEY = 'workout-generator:last-selections'
+const SAVED_WORKOUTS_KEY = 'workout-generator:saved-workouts'
+
+function readJSON<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+function writeJSON(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // localStorage unavailable (private mode, quota, etc.) - fail silently
+  }
+}
+
+export function loadSelections(): Selections | null {
+  return readJSON<Selections>(SELECTIONS_KEY)
+}
+
+export function saveSelections(selections: Selections): void {
+  writeJSON(SELECTIONS_KEY, selections)
+}
+
+export function loadSavedWorkouts(): SavedWorkout[] {
+  return readJSON<SavedWorkout[]>(SAVED_WORKOUTS_KEY) ?? []
+}
+
+export function saveWorkout(workout: GeneratedWorkout, name: string): SavedWorkout {
+  const saved: SavedWorkout = {
+    ...workout,
+    id: `${workout.createdAt}-${Math.round(Math.random() * 1e6)}`,
+    name,
+  }
+  const existing = loadSavedWorkouts()
+  writeJSON(SAVED_WORKOUTS_KEY, [saved, ...existing])
+  return saved
+}
+
+export function deleteSavedWorkout(id: string): void {
+  const existing = loadSavedWorkouts()
+  writeJSON(
+    SAVED_WORKOUTS_KEY,
+    existing.filter((w) => w.id !== id),
+  )
+}

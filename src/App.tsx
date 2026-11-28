@@ -1,0 +1,118 @@
+import { useMemo, useState } from 'react'
+import { BodyPartScreen } from './components/BodyPartScreen'
+import { EquipmentScreen } from './components/EquipmentScreen'
+import { IntensityScreen } from './components/IntensityScreen'
+import { ResultsScreen } from './components/ResultsScreen'
+import { StepNav } from './components/StepNav'
+import { EXERCISES } from './data/exercises'
+import { selectWorkout, swapExercise } from './lib/selectWorkout'
+import { loadSelections, saveSelections, saveWorkout } from './lib/storage'
+import type { GeneratedWorkout, Selections } from './types'
+
+const DEFAULT_SELECTIONS: Selections = {
+  bodyParts: [],
+  equipment: ['bodyweight'],
+  intensity: null,
+}
+
+function nextSeed(): number {
+  return Math.floor(Math.random() * 1_000_000_000)
+}
+
+export default function App() {
+  const [selections, setSelections] = useState<Selections>(() => loadSelections() ?? DEFAULT_SELECTIONS)
+  const [step, setStep] = useState(0)
+  const [maxReached, setMaxReached] = useState(0)
+  const [workout, setWorkout] = useState<GeneratedWorkout | null>(null)
+
+  const updateSelections = (patch: Partial<Selections>) => {
+    setSelections((prev) => {
+      const next = { ...prev, ...patch }
+      saveSelections(next)
+      return next
+    })
+  }
+
+  const goTo = (target: number) => {
+    setStep(target)
+    setMaxReached((m) => Math.max(m, target))
+  }
+
+  const regenerateFromSelections = (): GeneratedWorkout | null => {
+    if (!selections.intensity) return null
+    return selectWorkout(EXERCISES, selections.bodyParts, selections.equipment, selections.intensity, nextSeed())
+  }
+
+  const generateWorkout = () => {
+    const generated = regenerateFromSelections()
+    if (!generated) return
+    setWorkout(generated)
+    goTo(3)
+  }
+
+  const regenerate = () => {
+    const generated = regenerateFromSelections()
+    if (generated) setWorkout(generated)
+  }
+
+  const swap = (exerciseId: string) => {
+    if (!workout) return
+    setWorkout(swapExercise(EXERCISES, workout, exerciseId, nextSeed()))
+  }
+
+  const save = (name: string) => {
+    if (!workout) return
+    saveWorkout(workout, name)
+  }
+
+  const screen = useMemo(() => {
+    switch (step) {
+      case 0:
+        return (
+          <BodyPartScreen
+            selected={selections.bodyParts}
+            onChange={(bodyParts) => updateSelections({ bodyParts })}
+            onNext={() => goTo(1)}
+          />
+        )
+      case 1:
+        return (
+          <EquipmentScreen
+            selected={selections.equipment}
+            onChange={(equipment) => updateSelections({ equipment })}
+            onNext={() => goTo(2)}
+            onBack={() => goTo(0)}
+          />
+        )
+      case 2:
+        return (
+          <IntensityScreen
+            selected={selections.intensity}
+            onChange={(intensity) => updateSelections({ intensity })}
+            onGenerate={generateWorkout}
+            onBack={() => goTo(1)}
+          />
+        )
+      case 3:
+        return workout ? (
+          <ResultsScreen
+            workout={workout}
+            onRegenerate={regenerate}
+            onSwap={swap}
+            onSave={save}
+            onEdit={() => goTo(0)}
+          />
+        ) : null
+      default:
+        return null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, selections, workout])
+
+  return (
+    <div className="mx-auto flex min-h-svh w-full max-w-md flex-col bg-zinc-950">
+      <StepNav current={step} maxReached={maxReached} onJump={goTo} />
+      {screen}
+    </div>
+  )
+}
