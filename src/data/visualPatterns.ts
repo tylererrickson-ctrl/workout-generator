@@ -25,7 +25,7 @@ export interface Pose {
   footB?: Pt
 }
 
-export type EquipmentDrawing = 'barbell' | 'dumbbell' | 'bench' | 'cable' | 'band' | 'kettlebell' | 'box' | 'none'
+export type EquipmentDrawing = 'barbell' | 'bar' | 'dumbbell' | 'bench' | 'cable' | 'band' | 'kettlebell' | 'box' | 'none'
 
 export interface MovementPattern {
   poseA: Pose
