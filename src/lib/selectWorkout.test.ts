@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { EXERCISES } from '../data/exercises'
 import { WORKOUT_CONFIG } from '../data/config'
-import { selectWorkout } from './selectWorkout'
-import type { Intensity, TrainingGoal } from '../types'
+import { resolveDesiredExerciseCount, selectWorkout } from './selectWorkout'
+import type { Equipment, Intensity, TrainingGoal } from '../types'
 
 describe('selectWorkout', () => {
   it('never returns an exercise requiring equipment the user did not select', () => {
@@ -150,5 +150,50 @@ describe('selectWorkout', () => {
     for (const we of endurance.exercises) {
       expect(we.reps).toBe(`${enduranceConfig.reps[0]}-${enduranceConfig.reps[1]}`)
     }
+  })
+})
+
+describe('resolveDesiredExerciseCount', () => {
+  it('leaves the base count alone for a single body part, normal or special', () => {
+    expect(resolveDesiredExerciseCount(4, ['chest'])).toBe(4)
+    expect(resolveDesiredExerciseCount(4, ['core'])).toBe(4)
+    expect(resolveDesiredExerciseCount(4, ['fullBody'])).toBe(4)
+  })
+
+  it('scales linearly per additional normal body part: 2=1.5x, 3=2x, 4=2.5x', () => {
+    expect(resolveDesiredExerciseCount(4, ['chest', 'back'])).toBe(6)
+    expect(resolveDesiredExerciseCount(4, ['chest', 'back', 'quads'])).toBe(8)
+    expect(resolveDesiredExerciseCount(4, ['chest', 'back', 'quads', 'hamstrings'])).toBe(10)
+  })
+
+  it("doesn't let core/full body participate in the linear scaling, only a flat +2 each", () => {
+    // 1 normal part (unscaled, 4) + 1 special part floor (+2) = 6
+    expect(resolveDesiredExerciseCount(4, ['chest', 'core'])).toBe(6)
+    // 2 normal parts (1.5x, 6) + 1 special part floor (+2) = 8
+    expect(resolveDesiredExerciseCount(4, ['chest', 'back', 'core'])).toBe(8)
+  })
+
+  it('gives special-only combinations just their flat floor', () => {
+    expect(resolveDesiredExerciseCount(4, ['core', 'fullBody'])).toBe(4)
+  })
+})
+
+describe('selectWorkout exercise count scaling', () => {
+  it('generates 1.5x as many exercises for two normal body parts, given enough candidates', () => {
+    const equipment: Equipment[] = ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable', 'pullupBar']
+    const oneBodyPart = selectWorkout(EXERCISES, ['chest'], equipment, 'growth', 'hard', 1)
+    const twoBodyParts = selectWorkout(EXERCISES, ['chest', 'back'], equipment, 'growth', 'hard', 1)
+
+    const baseCount = WORKOUT_CONFIG.growth.hard.exerciseCount
+    expect(oneBodyPart.exercises.length).toBe(baseCount)
+    expect(twoBodyParts.exercises.length).toBe(resolveDesiredExerciseCount(baseCount, ['chest', 'back']))
+    expect(twoBodyParts.exercises.length).toBeGreaterThan(oneBodyPart.exercises.length)
+  })
+
+  it('guarantees Core at least 2 exercises when mixed with normal body parts', () => {
+    const equipment: Equipment[] = ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable', 'pullupBar']
+    const workout = selectWorkout(EXERCISES, ['chest', 'back', 'core'], equipment, 'growth', 'hard', 1)
+    const coreCount = workout.exercises.filter((we) => we.exercise.primaryMuscles.includes('core')).length
+    expect(coreCount).toBeGreaterThanOrEqual(2)
   })
 })

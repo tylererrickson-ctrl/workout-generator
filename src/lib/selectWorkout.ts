@@ -17,6 +17,30 @@ function formatRange(range: [number, number]): string {
   return range[0] === range[1] ? `${range[0]}` : `${range[0]}-${range[1]}`
 }
 
+/** Core and Full Body are treated as supplementary targets, not full muscle groups. */
+const SPECIAL_BODY_PARTS: ReadonlySet<BodyPart> = new Set(['core', 'fullBody'])
+
+export function isSpecialBodyPart(part: BodyPart): boolean {
+  return SPECIAL_BODY_PARTS.has(part)
+}
+
+/**
+ * Picking more than one "normal" body part (anything but Core/Full Body) spreads the
+ * intensity's base exercise count across more muscle groups instead of one, so each
+ * would otherwise get a thinner slice. Each additional normal body part scales the
+ * total up by another half of the base count (2 parts = 1.5x, 3 = 2x, 4 = 2.5x, ...)
+ * instead of diluting a fixed total. Core/Full Body don't participate in that scaling
+ * since they're secondary work, not a full muscle group; they're guaranteed a flat
+ * floor of 2 exercises each instead when mixed in with anything else.
+ */
+export function resolveDesiredExerciseCount(baseCount: number, bodyParts: BodyPart[]): number {
+  if (bodyParts.length <= 1) return baseCount
+  const normalCount = bodyParts.filter((bp) => !isSpecialBodyPart(bp)).length
+  const specialCount = bodyParts.length - normalCount
+  const normalTotal = normalCount > 0 ? Math.round(baseCount * (1 + 0.5 * (normalCount - 1))) : 0
+  return normalTotal + specialCount * 2
+}
+
 function matchesEquipment(exercise: Exercise, available: Set<Equipment>): boolean {
   return exercise.equipment.every((item) => available.has(item))
 }
@@ -172,8 +196,35 @@ export function selectWorkout(
     (ex) => !excludeIds.has(ex.id),
   )
 
-  const targetCount = Math.min(config.exerciseCount, candidates.length)
-  const distributed = distributeAcrossBodyParts(candidates, bodyParts, targetCount, rng)
+  const desiredCount = resolveDesiredExerciseCount(config.exerciseCount, bodyParts)
+  const normalParts = bodyParts.filter((bp) => !isSpecialBodyPart(bp))
+  const specialParts = bodyParts.filter((bp) => isSpecialBodyPart(bp))
+
+  let distributed: Exercise[]
+  if (bodyParts.length <= 1 || specialParts.length === 0) {
+    distributed = distributeAcrossBodyParts(candidates, bodyParts, Math.min(desiredCount, candidates.length), rng)
+  } else {
+    // Mixed selection: reserve a floor of 2 exercises per Core/Full Body target first,
+    // then fair-share whatever's left across the normal body parts.
+    const reservedIds = new Set<string>()
+    const reserved: Exercise[] = []
+    for (const part of specialParts) {
+      const matching = candidates.filter((ex) => !reservedIds.has(ex.id) && ex.primaryMuscles.includes(part))
+      const picks = seededShuffle(matching, rng).slice(0, 2)
+      for (const pick of picks) reservedIds.add(pick.id)
+      reserved.push(...picks)
+    }
+    const normalCandidates = candidates.filter(
+      (ex) => !reservedIds.has(ex.id) && ex.primaryMuscles.some((m) => normalParts.includes(m)),
+    )
+    const remainingTarget = Math.max(0, desiredCount - reserved.length)
+    const normalPicks =
+      normalParts.length > 0
+        ? distributeAcrossBodyParts(normalCandidates, normalParts, Math.min(remainingTarget, normalCandidates.length), rng)
+        : []
+    distributed = [...normalPicks, ...reserved]
+  }
+
   const ordered = orderByType(distributed)
   const final = deconflictAdjacentVariations(ordered)
 
@@ -183,9 +234,9 @@ export function selectWorkout(
   }
 
   const warning =
-    final.length < config.exerciseCount
+    final.length < desiredCount
       ? (() => {
-          const base = `Only found ${final.length} of ${config.exerciseCount} exercises for this selection.`
+          const base = `Only found ${final.length} of ${desiredCount} exercises for this selection.`
           const suggestion = missingEquipmentSuggestions(allExercises, bodyParts, equipment, goal, intensity)
           return suggestion ? `${base} ${suggestion}` : base
         })()

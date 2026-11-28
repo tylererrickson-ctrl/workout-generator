@@ -1,23 +1,32 @@
 import { WORKOUT_CONFIG, INTENSITY_ORDER } from '../data/config'
-import type { Intensity, TrainingGoal } from '../types'
+import { resolveDesiredExerciseCount } from '../lib/selectWorkout'
+import type { BodyPart, Intensity, TrainingGoal } from '../types'
 
 interface IntensityScreenProps {
   goal: TrainingGoal
+  bodyParts: BodyPart[]
   selected: Intensity | null
   onChange: (intensity: Intensity) => void
   onGenerate: () => void
   onBack: () => void
 }
 
-export function IntensityScreen({ goal, selected, onChange, onGenerate, onBack }: IntensityScreenProps) {
+export function IntensityScreen({ goal, bodyParts, selected, onChange, onGenerate, onBack }: IntensityScreenProps) {
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-6">
       <h1 className="text-xl font-semibold text-zinc-100">Intensity</h1>
       <p className="mt-1 text-sm text-zinc-400">Controls volume, rest, and exercise difficulty.</p>
+      {bodyParts.length > 1 && (
+        <p className="mt-1 text-xs text-emerald-400">
+          {bodyParts.length} body parts selected — exercise count scaled up so each gets full coverage (Core/Full
+          Body get at least 2).
+        </p>
+      )}
 
       <div className="mt-5 flex flex-col gap-2.5">
         {INTENSITY_ORDER.map((level) => {
           const config = WORKOUT_CONFIG[goal][level]
+          const exerciseCount = resolveDesiredExerciseCount(config.exerciseCount, bodyParts)
           const isActive = selected === level
           return (
             <button
@@ -34,7 +43,7 @@ export function IntensityScreen({ goal, selected, onChange, onGenerate, onBack }
                 {config.label}
               </div>
               <div className="mt-0.5 text-xs text-zinc-400">
-                {config.exerciseCount} exercises · {config.sets[0]}
+                {exerciseCount} exercises · {config.sets[0]}
                 {config.sets[0] !== config.sets[1] ? `-${config.sets[1]}` : ''} sets ×{' '}
                 {config.reps[0]}-{config.reps[1]} reps · {config.restSeconds[0]}
                 {config.restSeconds[0] !== config.restSeconds[1] ? `-${config.restSeconds[1]}` : ''}s rest

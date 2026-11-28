@@ -108,6 +108,7 @@ export default function App() {
         return selections.goal ? (
           <IntensityScreen
             goal={selections.goal}
+            bodyParts={selections.bodyParts}
             selected={selections.intensity}
             onChange={(intensity) => updateSelections({ intensity })}
             onGenerate={generateWorkout}
