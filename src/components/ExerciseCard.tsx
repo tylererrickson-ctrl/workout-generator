@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ExerciseDiagram } from './ExerciseDiagram'
+import { EXERCISE_VISUALS } from '../data/exerciseVisuals'
 import { BODY_PARTS, EQUIPMENT, type LoggedSet, type WorkoutExercise } from '../types'
 
 const bodyPartLabel = Object.fromEntries(BODY_PARTS.map((b) => [b.value, b.label]))
@@ -19,13 +21,19 @@ interface ExerciseCardProps {
 export function ExerciseCard({ index, workoutExercise, onSwap, loggedSets, onSetChange }: ExerciseCardProps) {
   const [expanded, setExpanded] = useState(false)
   const { exercise, sets, reps, restSeconds, finisher } = workoutExercise
+  const pattern = EXERCISE_VISUALS[exercise.id]
 
   return (
     <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-xs font-medium text-zinc-500">#{index + 1}</div>
-          <div className="text-base font-semibold text-zinc-100">{exercise.name}</div>
+        <div className="flex items-start gap-3">
+          {pattern && (
+            <ExerciseDiagram pattern={pattern} className="h-16 w-20 shrink-0 text-zinc-400" />
+          )}
+          <div>
+            <div className="text-xs font-medium text-zinc-500">#{index + 1}</div>
+            <div className="text-base font-semibold text-zinc-100">{exercise.name}</div>
+          </div>
         </div>
         <button
           type="button"
