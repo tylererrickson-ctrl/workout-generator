@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BodyPartScreen } from './components/BodyPartScreen'
 import { EquipmentScreen } from './components/EquipmentScreen'
+import { GenderScreen } from './components/GenderScreen'
 import { GoalScreen } from './components/GoalScreen'
 import { IntensityScreen } from './components/IntensityScreen'
 import { ProgressScreen } from './components/ProgressScreen'
@@ -16,6 +17,7 @@ const DEFAULT_SELECTIONS: Selections = {
   equipment: ['bodyweight'],
   goal: null,
   intensity: null,
+  gender: null,
 }
 
 function nextSeed(): number {
@@ -50,6 +52,7 @@ export default function App() {
       selections.equipment,
       selections.goal,
       selections.intensity,
+      selections.gender,
       nextSeed(),
     )
   }
@@ -58,7 +61,7 @@ export default function App() {
     const generated = regenerateFromSelections()
     if (!generated) return
     setWorkout(generated)
-    goTo(4)
+    goTo(5)
   }
 
   const regenerate = () => {
@@ -97,14 +100,23 @@ export default function App() {
         )
       case 2:
         return (
-          <GoalScreen
-            selected={selections.goal}
-            onChange={(goal) => updateSelections({ goal })}
+          <GenderScreen
+            selected={selections.gender}
+            onChange={(gender) => updateSelections({ gender })}
             onNext={() => goTo(3)}
             onBack={() => goTo(1)}
           />
         )
       case 3:
+        return (
+          <GoalScreen
+            selected={selections.goal}
+            onChange={(goal) => updateSelections({ goal })}
+            onNext={() => goTo(4)}
+            onBack={() => goTo(2)}
+          />
+        )
+      case 4:
         return selections.goal ? (
           <IntensityScreen
             goal={selections.goal}
@@ -112,10 +124,10 @@ export default function App() {
             selected={selections.intensity}
             onChange={(intensity) => updateSelections({ intensity })}
             onGenerate={generateWorkout}
-            onBack={() => goTo(2)}
+            onBack={() => goTo(3)}
           />
         ) : null
-      case 4:
+      case 5:
         return workout ? (
           <ResultsScreen
             workout={workout}

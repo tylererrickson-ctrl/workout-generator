@@ -5,6 +5,7 @@ import {
   type BodyPart,
   type Equipment,
   type Exercise,
+  type Gender,
   type GeneratedWorkout,
   type Intensity,
   type TrainingGoal,
@@ -49,6 +50,10 @@ function matchesBodyPart(exercise: Exercise, targets: Set<BodyPart>): boolean {
   return exercise.primaryMuscles.some((m) => targets.has(m))
 }
 
+function matchesGender(exercise: Exercise, gender: Gender | null): boolean {
+  return gender == null || !exercise.excludeFor?.includes(gender)
+}
+
 /** Candidates an exercise could count toward, restricted to the user's selected body parts. */
 function matchingParts(exercise: Exercise, targets: Set<BodyPart>): BodyPart[] {
   return exercise.primaryMuscles.filter((m) => targets.has(m))
@@ -60,6 +65,7 @@ export function getQualifyingExercises(
   equipment: Equipment[],
   goal: TrainingGoal,
   intensity: Intensity,
+  gender: Gender | null = null,
 ): Exercise[] {
   const targets = new Set(bodyParts)
   const available = new Set(equipment)
@@ -68,6 +74,7 @@ export function getQualifyingExercises(
     (ex) =>
       matchesEquipment(ex, available) &&
       matchesBodyPart(ex, targets) &&
+      matchesGender(ex, gender) &&
       ex.difficulty <= maxDifficulty,
   )
 }
@@ -143,6 +150,7 @@ function missingEquipmentSuggestions(
   equipment: Equipment[],
   goal: TrainingGoal,
   intensity: Intensity,
+  gender: Gender | null,
 ): string | undefined {
   const targets = new Set(bodyParts)
   const available = new Set(equipment)
@@ -150,7 +158,7 @@ function missingEquipmentSuggestions(
 
   const unlockedBy = new Map<Equipment, number>()
   for (const ex of exercises) {
-    if (!matchesBodyPart(ex, targets) || ex.difficulty > maxDifficulty) continue
+    if (!matchesBodyPart(ex, targets) || !matchesGender(ex, gender) || ex.difficulty > maxDifficulty) continue
     if (matchesEquipment(ex, available)) continue
     const missing = ex.equipment.filter((e) => !available.has(e))
     if (missing.length !== 1) continue
@@ -185,6 +193,7 @@ export function selectWorkout(
   equipment: Equipment[],
   goal: TrainingGoal,
   intensity: Intensity,
+  gender: Gender | null,
   seed: number,
   options: SelectWorkoutOptions = {},
 ): GeneratedWorkout {
@@ -192,7 +201,7 @@ export function selectWorkout(
   const rng = createRng(seed)
 
   const excludeIds = new Set(options.excludeIds ?? [])
-  const candidates = getQualifyingExercises(allExercises, bodyParts, equipment, goal, intensity).filter(
+  const candidates = getQualifyingExercises(allExercises, bodyParts, equipment, goal, intensity, gender).filter(
     (ex) => !excludeIds.has(ex.id),
   )
 
@@ -237,7 +246,7 @@ export function selectWorkout(
     final.length < desiredCount
       ? (() => {
           const base = `Only found ${final.length} of ${desiredCount} exercises for this selection.`
-          const suggestion = missingEquipmentSuggestions(allExercises, bodyParts, equipment, goal, intensity)
+          const suggestion = missingEquipmentSuggestions(allExercises, bodyParts, equipment, goal, intensity, gender)
           return suggestion ? `${base} ${suggestion}` : base
         })()
       : undefined
@@ -248,6 +257,7 @@ export function selectWorkout(
     equipment,
     goal,
     intensity,
+    gender,
     seed,
     warning,
     createdAt: Date.now(),
@@ -273,6 +283,7 @@ export function swapExercise(
     workout.equipment,
     workout.goal,
     workout.intensity,
+    workout.gender,
   ).filter(
     (ex) => !excludeIds.includes(ex.id) && ex.primaryMuscles.some((m) => current.primaryMuscles.includes(m)),
   )

@@ -1,4 +1,4 @@
-const STEPS = ['Body Parts', 'Equipment', 'Goal', 'Intensity', 'Workout']
+const STEPS = ['Body Parts', 'Equipment', 'Gender', 'Goal', 'Intensity', 'Workout']
 
 interface StepNavProps {
   current: number

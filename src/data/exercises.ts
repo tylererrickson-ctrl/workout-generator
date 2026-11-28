@@ -689,6 +689,7 @@ export const EXERCISES: Exercise[] = [
     difficulty: 3,
     instructions: 'Upper back on bench, bar over hips, drive hips up to full extension, lower slow.',
     variationGroup: 'hip-thrust',
+    excludeFor: ['male'],
   },
   {
     id: 'dumbbell-hip-thrust',
@@ -700,6 +701,7 @@ export const EXERCISES: Exercise[] = [
     difficulty: 2,
     instructions: 'Upper back on bench, dumbbell over hips, drive up to full extension, lower slow.',
     variationGroup: 'hip-thrust',
+    excludeFor: ['male'],
   },
   {
     id: 'kettlebell-swing-glutes',

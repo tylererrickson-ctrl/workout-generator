@@ -27,6 +27,8 @@ export type Difficulty = 1 | 2 | 3 | 4
 
 export type ExerciseType = 'compound' | 'isolation'
 
+export type Gender = 'male' | 'female'
+
 export interface Exercise {
   id: string
   name: string
@@ -38,6 +40,8 @@ export interface Exercise {
   instructions: string
   /** Exercises sharing a group are treated as near-identical variations and kept apart in ordering. */
   variationGroup?: string
+  /** Skipped entirely when the trainee picked one of these genders. */
+  excludeFor?: Gender[]
 }
 
 export type Intensity = 'beginner' | 'moderate' | 'hard' | 'max'
@@ -68,6 +72,7 @@ export interface GeneratedWorkout {
   equipment: Equipment[]
   goal: TrainingGoal
   intensity: Intensity
+  gender: Gender | null
   seed: number
   warning?: string
   createdAt: number
@@ -102,6 +107,7 @@ export interface Selections {
   equipment: Equipment[]
   goal: TrainingGoal | null
   intensity: Intensity | null
+  gender: Gender | null
 }
 
 export const BODY_PARTS: { value: BodyPart; label: string }[] = [
@@ -121,6 +127,11 @@ export const BODY_PARTS: { value: BodyPart; label: string }[] = [
 export const TRAINING_GOALS: { value: TrainingGoal; label: string }[] = [
   { value: 'growth', label: 'Muscle Growth' },
   { value: 'endurance', label: 'Muscle Endurance' },
+]
+
+export const GENDERS: { value: Gender; label: string }[] = [
+  { value: 'male', label: 'Men' },
+  { value: 'female', label: 'Women' },
 ]
 
 export const EQUIPMENT: { value: Equipment; label: string }[] = [

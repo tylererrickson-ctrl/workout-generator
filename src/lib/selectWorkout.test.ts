@@ -6,7 +6,15 @@ import type { Equipment, Intensity, TrainingGoal } from '../types'
 
 describe('selectWorkout', () => {
   it('never returns an exercise requiring equipment the user did not select', () => {
-    const workout = selectWorkout(EXERCISES, ['chest', 'back'], ['bodyweight', 'dumbbells'], 'growth', 'hard', 1)
+    const workout = selectWorkout(
+      EXERCISES,
+      ['chest', 'back'],
+      ['bodyweight', 'dumbbells'],
+      'growth',
+      'hard',
+      null,
+      1,
+    )
     const available = new Set(['bodyweight', 'dumbbells'])
     for (const { exercise } of workout.exercises) {
       for (const item of exercise.equipment) {
@@ -26,6 +34,7 @@ describe('selectWorkout', () => {
           ['bodyweight', 'dumbbells', 'barbell', 'kettlebell', 'bands', 'cable', 'pullupBar', 'bench', 'smithMachine', 'legPress'],
           goal,
           intensity,
+          null,
           1,
         )
         const maxDifficulty = WORKOUT_CONFIG[goal][intensity].maxDifficulty
@@ -43,6 +52,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'cable', 'bench', 'pullupBar'],
       'growth',
       'max',
+      null,
       1,
     )
     const counts: Record<string, number> = { chest: 0, back: 0, shoulders: 0 }
@@ -56,7 +66,7 @@ describe('selectWorkout', () => {
   })
 
   it('handles too few qualifying exercises gracefully instead of throwing', () => {
-    const workout = selectWorkout(EXERCISES, ['calves'], ['bands'], 'growth', 'max', 1)
+    const workout = selectWorkout(EXERCISES, ['calves'], ['bands'], 'growth', 'max', null, 1)
     expect(workout.exercises.length).toBeLessThan(WORKOUT_CONFIG.growth.max.exerciseCount)
     expect(workout.exercises.length).toBeGreaterThanOrEqual(0)
     expect(workout.warning).toBeDefined()
@@ -69,6 +79,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench'],
       'growth',
       'hard',
+      null,
       42,
     )
     const b = selectWorkout(
@@ -77,6 +88,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench'],
       'growth',
       'hard',
+      null,
       42,
     )
     expect(a.exercises.map((e) => e.exercise.id)).toEqual(b.exercises.map((e) => e.exercise.id))
@@ -89,6 +101,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable'],
       'growth',
       'max',
+      null,
       1,
     )
     const b = selectWorkout(
@@ -97,6 +110,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable'],
       'growth',
       'max',
+      null,
       2,
     )
     const aIds = a.exercises.map((e) => e.exercise.id)
@@ -111,6 +125,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable'],
       'growth',
       'max',
+      null,
       7,
     )
     const ids = workout.exercises.map((e) => e.exercise.id)
@@ -124,6 +139,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench'],
       'growth',
       'hard',
+      null,
       1,
     )
     const endurance = selectWorkout(
@@ -132,6 +148,7 @@ describe('selectWorkout', () => {
       ['bodyweight', 'dumbbells', 'barbell', 'bench'],
       'endurance',
       'hard',
+      null,
       1,
     )
     expect(growth.exercises.length).toBeGreaterThan(0)
@@ -181,8 +198,8 @@ describe('resolveDesiredExerciseCount', () => {
 describe('selectWorkout exercise count scaling', () => {
   it('generates 1.5x as many exercises for two normal body parts, given enough candidates', () => {
     const equipment: Equipment[] = ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable', 'pullupBar']
-    const oneBodyPart = selectWorkout(EXERCISES, ['chest'], equipment, 'growth', 'hard', 1)
-    const twoBodyParts = selectWorkout(EXERCISES, ['chest', 'back'], equipment, 'growth', 'hard', 1)
+    const oneBodyPart = selectWorkout(EXERCISES, ['chest'], equipment, 'growth', 'hard', null, 1)
+    const twoBodyParts = selectWorkout(EXERCISES, ['chest', 'back'], equipment, 'growth', 'hard', null, 1)
 
     const baseCount = WORKOUT_CONFIG.growth.hard.exerciseCount
     expect(oneBodyPart.exercises.length).toBe(baseCount)
@@ -192,8 +209,27 @@ describe('selectWorkout exercise count scaling', () => {
 
   it('guarantees Core at least 2 exercises when mixed with normal body parts', () => {
     const equipment: Equipment[] = ['bodyweight', 'dumbbells', 'barbell', 'bench', 'cable', 'pullupBar']
-    const workout = selectWorkout(EXERCISES, ['chest', 'back', 'core'], equipment, 'growth', 'hard', 1)
+    const workout = selectWorkout(EXERCISES, ['chest', 'back', 'core'], equipment, 'growth', 'hard', null, 1)
     const coreCount = workout.exercises.filter((we) => we.exercise.primaryMuscles.includes('core')).length
     expect(coreCount).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('selectWorkout gender filtering', () => {
+  const equipment: Equipment[] = ['bodyweight', 'dumbbells', 'barbell', 'bench', 'kettlebell']
+
+  it('excludes barbell/dumbbell hip thrusts when "male" is selected', () => {
+    const workout = selectWorkout(EXERCISES, ['glutes'], equipment, 'growth', 'max', 'male', 1)
+    const ids = workout.exercises.map((e) => e.exercise.id)
+    expect(ids).not.toContain('barbell-hip-thrust')
+    expect(ids).not.toContain('dumbbell-hip-thrust')
+  })
+
+  it('still allows hip thrusts for "female" and for no preference', () => {
+    for (const gender of ['female', null] as const) {
+      const workout = selectWorkout(EXERCISES, ['glutes'], equipment, 'growth', 'max', gender, 1)
+      const ids = workout.exercises.map((e) => e.exercise.id)
+      expect(ids.includes('barbell-hip-thrust') || ids.includes('dumbbell-hip-thrust')).toBe(true)
+    }
   })
 })
