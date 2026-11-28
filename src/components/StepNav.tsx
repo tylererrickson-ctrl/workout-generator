@@ -5,9 +5,10 @@ interface StepNavProps {
   maxReached: number
   onJump: (step: number) => void
   onViewProgress: () => void
+  onViewExerciseTags: () => void
 }
 
-export function StepNav({ current, maxReached, onJump, onViewProgress }: StepNavProps) {
+export function StepNav({ current, maxReached, onJump, onViewProgress, onViewExerciseTags }: StepNavProps) {
   return (
     <div className="flex items-center gap-2 px-4 pt-4">
       <nav className="flex flex-1 gap-1" aria-label="Wizard steps">
@@ -37,6 +38,13 @@ export function StepNav({ current, maxReached, onJump, onViewProgress }: StepNav
           )
         })}
       </nav>
+      <button
+        type="button"
+        onClick={onViewExerciseTags}
+        className="shrink-0 text-[11px] font-medium text-zinc-400 hover:text-zinc-200"
+      >
+        Tags
+      </button>
       <button
         type="button"
         onClick={onViewProgress}

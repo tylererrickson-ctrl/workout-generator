@@ -1,8 +1,9 @@
-import type { GeneratedWorkout, SavedWorkout, Selections, WorkoutLog } from '../types'
+import type { Gender, GeneratedWorkout, SavedWorkout, Selections, WorkoutLog } from '../types'
 
 const SELECTIONS_KEY = 'workout-generator:last-selections'
 const SAVED_WORKOUTS_KEY = 'workout-generator:saved-workouts'
 const WORKOUT_LOGS_KEY = 'workout-generator:workout-logs'
+const EXERCISE_GENDER_TAGS_KEY = 'workout-generator:exercise-gender-tags'
 
 function readJSON<T>(key: string): T | null {
   try {
@@ -61,4 +62,14 @@ export function addWorkoutLog(log: Omit<WorkoutLog, 'id'>): WorkoutLog {
   const existing = loadWorkoutLogs()
   writeJSON(WORKOUT_LOGS_KEY, [saved, ...existing])
   return saved
+}
+
+/** User-set per-exercise gender tag, keyed by exercise id. Overrides the exercise's shipped default. */
+export function loadExerciseGenderTags(): Record<string, Gender | null> {
+  return readJSON<Record<string, Gender | null>>(EXERCISE_GENDER_TAGS_KEY) ?? {}
+}
+
+export function saveExerciseGenderTag(exerciseId: string, value: Gender | null): void {
+  const existing = loadExerciseGenderTags()
+  writeJSON(EXERCISE_GENDER_TAGS_KEY, { ...existing, [exerciseId]: value })
 }

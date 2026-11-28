@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BodyPartScreen } from './components/BodyPartScreen'
 import { EquipmentScreen } from './components/EquipmentScreen'
+import { ExerciseTagsScreen } from './components/ExerciseTagsScreen'
 import { GenderScreen } from './components/GenderScreen'
 import { GoalScreen } from './components/GoalScreen'
 import { IntensityScreen } from './components/IntensityScreen'
@@ -8,8 +9,9 @@ import { ProgressScreen } from './components/ProgressScreen'
 import { ResultsScreen } from './components/ResultsScreen'
 import { StepNav } from './components/StepNav'
 import { EXERCISES } from './data/exercises'
+import { applyGenderTags } from './lib/exerciseGenderTags'
 import { selectWorkout, swapExercise } from './lib/selectWorkout'
-import { loadSelections, saveSelections, saveWorkout } from './lib/storage'
+import { loadExerciseGenderTags, loadSelections, saveSelections, saveWorkout } from './lib/storage'
 import type { GeneratedWorkout, Selections } from './types'
 
 const DEFAULT_SELECTIONS: Selections = {
@@ -29,7 +31,10 @@ export default function App() {
   const [step, setStep] = useState(0)
   const [maxReached, setMaxReached] = useState(0)
   const [workout, setWorkout] = useState<GeneratedWorkout | null>(null)
-  const [view, setView] = useState<'generator' | 'progress'>('generator')
+  const [view, setView] = useState<'generator' | 'progress' | 'exerciseTags'>('generator')
+  const [genderTags, setGenderTags] = useState(() => loadExerciseGenderTags())
+
+  const exercisePool = useMemo(() => applyGenderTags(EXERCISES, genderTags), [genderTags])
 
   const updateSelections = (patch: Partial<Selections>) => {
     setSelections((prev) => {
@@ -47,7 +52,7 @@ export default function App() {
   const regenerateFromSelections = (): GeneratedWorkout | null => {
     if (!selections.intensity || !selections.goal) return null
     return selectWorkout(
-      EXERCISES,
+      exercisePool,
       selections.bodyParts,
       selections.equipment,
       selections.goal,
@@ -71,7 +76,7 @@ export default function App() {
 
   const swap = (exerciseId: string) => {
     if (!workout) return
-    setWorkout(swapExercise(EXERCISES, workout, exerciseId, nextSeed()))
+    setWorkout(swapExercise(exercisePool, workout, exerciseId, nextSeed()))
   }
 
   const save = (name: string) => {
@@ -143,13 +148,26 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, selections, workout])
 
+  const backToGenerator = () => {
+    setGenderTags(loadExerciseGenderTags())
+    setView('generator')
+  }
+
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-md flex-col bg-zinc-950">
       {view === 'progress' ? (
         <ProgressScreen onBack={() => setView('generator')} />
+      ) : view === 'exerciseTags' ? (
+        <ExerciseTagsScreen onBack={backToGenerator} />
       ) : (
         <>
-          <StepNav current={step} maxReached={maxReached} onJump={goTo} onViewProgress={() => setView('progress')} />
+          <StepNav
+            current={step}
+            maxReached={maxReached}
+            onJump={goTo}
+            onViewProgress={() => setView('progress')}
+            onViewExerciseTags={() => setView('exerciseTags')}
+          />
           {screen}
         </>
       )}
